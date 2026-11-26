@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "name": "imp-workbench", "path": "." },
+    { "name": "imp-spec", "path": "../imp-spec" },
+    { "name": "imp-ts", "path": "../imp-ts" },
+    { "name": "imp-rs", "path": "../imp-rs" }
+  ],
+  "settings": {
+    "rust-analyzer.linkedProjects": ["../imp-rs/Cargo.toml"]
+  }
+}

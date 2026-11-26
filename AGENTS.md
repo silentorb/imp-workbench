@@ -1,51 +1,49 @@
 # AGENTS Guide — Imp Workbench
 
-## Repository purpose
+Integration workspace for the Imp repos. **Not** an Imp implementation: workbench-owned files are `.devcontainer/`, `docker/`, `scripts/`, and these docs.
 
-This repo is a **development environment to integrate Imp repos** in one Dev Container stack. It is **not** an Imp implementation.
+## Repos
 
-Sibling checkouts are bind-mounted under `.mnt/`:
+Siblings of this workbench (`../<repo>`; inside containers `/workspaces/<repo>`). Follow each repo's own `AGENTS.md` when editing it.
 
-| Mount | Repo | Role |
-| --- | --- | --- |
-| `.mnt/imp-spec/` | [imp-spec](https://github.com/silentorb/imp-spec) | Language-neutral specs |
-| `.mnt/imp-ts/` | [imp-ts](https://github.com/silentorb/imp-ts) | TypeScript implementation |
-| `.mnt/imp-rs/` | [imp-rs](https://github.com/silentorb/imp-rs) | Rust implementation |
-
-Follow each mounted repo’s own `AGENTS.md` when editing Imp there.
+| Repo | Role |
+| --- | --- |
+| `../imp-spec` | Language-neutral specs |
+| `../imp-ts` | TypeScript implementation |
+| `../imp-rs` | Rust implementation |
 
 ## Cross-repo Imp changes
 
-When making **functional** Imp changes, update **spec and implementations in the same change** (`imp-spec` plus `imp-ts` and/or `imp-rs` as applicable). Do not leave one side behind.
+Functional Imp changes update **spec and implementations together** (`imp-spec` plus `imp-ts` and/or `imp-rs`). Watch for drift between docs, TypeScript, and Rust; reconcile in-scope divergence in the same task and call out any that remains.
 
-Stay **vigilant for feature drift** across mounted repos (docs vs TypeScript vs Rust). Prefer reconciling divergence in the same task when it is in scope; call out any remaining drift explicitly.
+## Running things
 
-## Workbench scope
+Toolchains live in Compose services, not on the host. From the workbench root (`-C` targets a sibling, like `git -C`):
 
-Workbench-owned files are `.devcontainer/` and `docker/`. Change those for environment/tooling work. Edit Imp only under `.mnt/imp-{spec,ts,rs}` when the task is Imp itself.
+```bash
+scripts/run [-C <dir>] <service> <cmd...>  # starts the service if needed; maps $PWD to /workspaces/...
+scripts/compose ps | logs <svc> | build <svc>
+scripts/compose rebuild <svc>     # after Dockerfile changes
+```
 
-## Installed agent packages
+| Service | Toolchain | Example (from the workbench root) |
+| --- | --- | --- |
+| `imp-rs` | Rust | `scripts/run -C ../imp-rs imp-rs cargo test` |
+| `imp-ts` | Bun | `scripts/run -C ../imp-ts imp-ts bun run test` |
+| `workbench` | none (optional IDE attach, profile `ide`) | — |
 
-Silentorb agent skill packages are baked into the workbench image under `/opt/silentorb-agents/`. Skills are exposed via `.agents/skills/` symlinks. Follow each package’s `AGENTS.md`:
-
-| Package | AGENTS.md |
-| --- | --- |
-| `silentorb-agents-publishing` | [`/opt/silentorb-agents/silentorb-agents-publishing/AGENTS.md`](/opt/silentorb-agents/silentorb-agents-publishing/AGENTS.md) |
-| `silentorb-agents-planning` | [`/opt/silentorb-agents/silentorb-agents-planning/AGENTS.md`](/opt/silentorb-agents/silentorb-agents-planning/AGENTS.md) |
+Don't `down` or recreate services without asking: Cursor may be attached to the stack.
 
 ## Plan verification
 
 | Repo | Full verify |
 | --- | --- |
-| workbench (this repo) | none — tooling/docs only |
-| `.mnt/imp-spec/` | see that repo’s `AGENTS.md` |
-| `.mnt/imp-ts/` | see that repo’s `AGENTS.md` |
-| `.mnt/imp-rs/` | see that repo’s `AGENTS.md` |
-
-When Imp repos are in plan scope, use each mounted repo’s own verify docs. Do not invent Imp verify commands here.
+| workbench | none (tooling/docs) — `scripts/compose config -q` when compose changes |
+| `../imp-spec`, `../imp-ts`, `../imp-rs` | see that repo's `AGENTS.md` (run via `scripts/run`) |
 
 ## Conventions
 
-- Keep `.devcontainer/.env` local; do not commit it (`.env.example` is the template).
-- Do not commit `.mnt/` (bind mounts, not source of this repo).
-- Prefer focused Dockerfile / compose changes; avoid unrelated refactors.
+- `.devcontainer/.env` is local (template: `.env.example`); defaults assume sibling checkouts.
+- Skills (`.claude/skills`, `.agents/skills`) are symlinks into the sibling `../silentorb-agents` checkout.
+- `scripts/push` pushes the sibling repos and this one.
+- Keep Dockerfile / compose changes focused.

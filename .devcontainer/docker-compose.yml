@@ -1,30 +1,22 @@
-# Match Dev Containers' project name so host `docker compose` and the IDE share one stack.
+# Match Dev Containers' project name so host `scripts/compose` and the IDE share one stack.
 name: imp-workbench_devcontainer
 
-x-mnt-volumes: &mnt-volumes
+# Sibling repos: host ../<repo> (relative to this file: ../../<repo>) → /workspaces/<repo>.
+x-repo-volumes: &repo-volumes
   - ..:/workspaces/imp-workbench
-  # Sibling repos under the workbench .mnt/ tree.
-  - ${IMP_RS_PATH:-../../imp-rs}:/workspaces/imp-workbench/.mnt/imp-rs
-  - ${IMP_TS_PATH:-../../imp-ts}:/workspaces/imp-workbench/.mnt/imp-ts
-  - ${IMP_SPEC_PATH:-../../imp-spec}:/workspaces/imp-workbench/.mnt/imp-spec
+  - ${IMP_RS_PATH:-../../imp-rs}:/workspaces/imp-rs
+  - ${IMP_TS_PATH:-../../imp-ts}:/workspaces/imp-ts
+  - ${IMP_SPEC_PATH:-../../imp-spec}:/workspaces/imp-spec
 
 services:
-  workbench:
-    image: imp-workbench-workbench:local
-    build:
-      context: ..
-      dockerfile: docker/workbench/Dockerfile
-    volumes: *mnt-volumes
-    working_dir: /workspaces/imp-workbench
-    command: sleep infinity
-
   imp-rs:
     image: imp-workbench-imp-rs:local
     build:
       context: ..
       dockerfile: docker/imp-rs/Dockerfile
-    volumes: *mnt-volumes
-    working_dir: /workspaces/imp-workbench/.mnt/imp-rs
+    volumes: *repo-volumes
+    user: vscode
+    working_dir: /workspaces/imp-rs
     command: sleep infinity
 
   imp-ts:
@@ -32,6 +24,26 @@ services:
     build:
       context: ..
       dockerfile: docker/imp-ts/Dockerfile
-    volumes: *mnt-volumes
-    working_dir: /workspaces/imp-workbench/.mnt/imp-ts
+    volumes: *repo-volumes
+    user: vscode
+    working_dir: /workspaces/imp-ts
+    command: sleep infinity
+
+  # Optional Dev Container attach target (IDE / in-container agents only).
+  # Not started by a plain `scripts/compose up`; devcontainer.json names it in runServices.
+  workbench:
+    profiles: ["ide"]
+    image: imp-workbench-workbench:local
+    build:
+      context: ..
+      dockerfile: docker/workbench/Dockerfile
+    volumes:
+      - ..:/workspaces/imp-workbench
+      - ${IMP_RS_PATH:-../../imp-rs}:/workspaces/imp-rs
+      - ${IMP_TS_PATH:-../../imp-ts}:/workspaces/imp-ts
+      - ${IMP_SPEC_PATH:-../../imp-spec}:/workspaces/imp-spec
+      # Skill links in .claude/skills and .agents/skills resolve here.
+      - ${SILENTORB_AGENTS_PATH:-../../silentorb-agents}:/workspaces/silentorb-agents:ro
+    user: vscode
+    working_dir: /workspaces/imp-workbench
     command: sleep infinity

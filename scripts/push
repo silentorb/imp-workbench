@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Push current branches of the workbench and its writable sibling repos to origin,
+# in dependency order. Run from the host (any cwd).
+#   scripts/push [--dry-run]
+set -euo pipefail
+# shellcheck source=lib/paths.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+
+REPOS=(imp-spec imp-rs imp-ts)
+DRY_RUN=0
+case "${1:-}" in
+  --dry-run) DRY_RUN=1 ;;
+  -h | --help) echo "usage: $(basename "$0") [--dry-run]  (repos: ${REPOS[*]} + workbench)"; exit 0 ;;
+  "") ;;
+  *) echo "unknown argument: $1" >&2; exit 2 ;;
+esac
+
+push_repo() {
+  local label="$1" path="$2" branch
+  echo "==> ${label}"
+  if [[ ! -e "${path}/.git" ]]; then echo "    skip: not a git repo (${path})"; return 0; fi
+  if [[ ! -w "$path" ]]; then echo "    skip: not writable"; return 0; fi
+  branch="$(git -C "$path" rev-parse --abbrev-ref HEAD)"
+  if [[ "$branch" == "HEAD" ]]; then echo "    skip: detached HEAD"; return 0; fi
+  if ! git -C "$path" remote get-url origin >/dev/null 2>&1; then echo "    skip: no origin"; return 0; fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then echo "    would push ${branch}"; return 0; fi
+  if git -C "$path" rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
+    git -C "$path" push
+  else
+    git -C "$path" push -u origin "$branch"
+  fi
+}
+
+for name in "${REPOS[@]}"; do push_repo "$name" "${DEV_ROOT}/${name}"; done
+push_repo "imp-workbench" "$WORKBENCH_ROOT"

@@ -24,7 +24,7 @@
       "settings": {
         "rust-analyzer.check.command": "clippy",
         "rust-analyzer.linkedProjects": [
-          "/workspaces/imp-workbench/.mnt/imp-rs/Cargo.toml"
+          "/workspaces/imp-rs/Cargo.toml"
         ]
       }
     }

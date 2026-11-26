@@ -1,24 +1,27 @@
 # Imp Workbench
 
-Development environment for integrating Imp repos together — not an Imp implementation.
+Development environment for integrating Imp repos — not an Imp implementation.
 
-Mounted siblings:
+Expects sibling checkouts next to this repo:
 
 - [imp-spec](https://github.com/silentorb/imp-spec) — language-neutral specs
 - [imp-ts](https://github.com/silentorb/imp-ts) — TypeScript implementation
 - [imp-rs](https://github.com/silentorb/imp-rs) — Rust implementation
+- [silentorb-agents](https://github.com/silentorb/silentorb-agents) — agent skills (linked from `.claude/skills`)
 
-## Setup
+## Usage
 
-1. Copy `.devcontainer/.env.example` to `.devcontainer/.env`.
-2. Set `IMP_RS_PATH`, `IMP_TS_PATH`, and `IMP_SPEC_PATH` to your local sibling checkouts (paths relative to `.devcontainer/`, or absolute).
-3. Open this folder in Dev Containers.
+Work from WSL (Claude Code or Cursor via `imp-workbench.code-workspace`). Toolchains run in Compose services:
 
-Services: `workbench`, `imp-rs`, and `imp-ts`. Sibling repos appear under `.mnt/`.
+```bash
+scripts/run -C ../imp-rs imp-rs cargo test
+scripts/run -C ../imp-ts imp-ts bun run test
+```
 
-## Agent docs
+Optional: **Reopen in Container** attaches to the `workbench` service; siblings appear at `/workspaces/<repo>`.
+Override sibling paths in `.devcontainer/.env` (see `.env.example`).
 
-See [`AGENTS.md`](./AGENTS.md). Planning and publishing skills come from silentorb-agents packages baked into the workbench image (`/opt/silentorb-agents/`); rebuild the workbench image to bump package versions.
+Agent docs: [`AGENTS.md`](./AGENTS.md).
 
 ## License
 
